@@ -53,3 +53,14 @@ cd .. && php tools/build.php
 ```
 
 Pushing to `main` builds the app and the installer and publishes both as a release.
+
+## Version 2
+
+- `engine/mesh.js`: triangle meshes, extra shapes, cut/join, bend/twist, file import (OBJ, GLB, GLTF, STL), collision
+- `engine/models.js`: 34 ready-made models, including drivable vehicles
+- `engine/workshop.js`: Studio's modeling, arranging, land sculpting and model library tools
+- `engine/clothes.js`: the clothing maker. Build it like the others: `esbuild clothes.js --bundle --minify --target=es2021 --outfile=../site/assets/clothes.js`
+- `site/app/make.php`: held pictures, clothing, shared models, My reports
+- `site/app/mod.php`: queues, evidence, approvals, rules, training, quality checks, access
+
+Uploaded pictures wait in `site/app/held` until a person approves them. Still not built: multiplayer, trading, parties, group chats, uploaded audio, and pictures or textures on imported models.

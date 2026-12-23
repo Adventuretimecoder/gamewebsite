@@ -55,4 +55,4 @@ jobs:
       - name: Publish the download
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release create "v1.1.$GITHUB_RUN_NUMBER" dist/Makoria-Everything.zip dist/Makoria.apk dist/makoria.php --title "Makoria 1.1.$GITHUB_RUN_NUMBER" --notes "Makoria.apk is the Android app. makoria.php is the whole website in one file. Makoria-Everything.zip has both, plus the source code." --latest
+          gh release create "v2.0.$GITHUB_RUN_NUMBER" dist/Makoria-Everything.zip dist/Makoria.apk dist/makoria.php --title "Makoria 2.0.$GITHUB_RUN_NUMBER" --notes "Makoria.apk is the Android app. makoria.php is the whole website in one file. Makoria-Everything.zip has both, plus the source code." --latest

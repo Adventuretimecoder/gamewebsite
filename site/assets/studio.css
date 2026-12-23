@@ -36,3 +36,4 @@ body.studio{margin:0;background:#15171d;color:#e8eaf0;font:15px/1.4 Nunito,"Sego
 @media(max-width:760px){.st-bot{overflow-x:auto}.st-bot button{min-width:56px;font-size:11px}}
 @media(max-width:760px){.st-main{flex-direction:column}.st-panel,.st-panel.p-code{position:static;max-height:none;height:54%;box-shadow:none;border-top:1px solid #2c303b}.st-panel.p-code{height:80%}.st-main:has(.st-panel:not([hidden])) .st-tools{flex-direction:row;top:auto;bottom:calc(54% + 6px);left:6px}.st-main:has(.st-panel.p-code:not([hidden])) .st-tools{display:none}}
 @media(max-height:460px) and (max-width:760px){.st-panel{height:70%}}
+@media(max-width:760px){.st-main:has(.st-panel:not([hidden])) .st-hint{bottom:68px}}

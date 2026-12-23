@@ -177,7 +177,7 @@ export class World {
     c.air = c.gr ? 0 : c.air + dt; for (const p of now) if (!c.touch.has(p)) this.touch(p, c); else if (p.b) this.stay(p, c, dt); for (const p of c.touch) if (!now.has(p)) this.fire(p, 'TouchEnded', this.h(c)); c.touch = now;
   }
   touch(p, c) {
-    this.fire(p, 'Touched', this.h(c)); this.fire(c, 'Touched', this.h(p)); const b = p.b; if (!b || !p.alive || p.off) return; const me = c === this.me, v = b.v;
+    this.fire(p, 'Touched', this.h(c)); this.fire(c, 'Touched', this.h(p)); if (c === this.me && this.veh.length && !c.seat) { const v = this.veh.find(v => v.set.has(p)); if (v) { this.board(v, c); return; } } const b = p.b; if (!b || !p.alive || p.off) return; const me = c === this.me, v = b.v;
     switch (b.k) {
       case 'kill': this.hurt(c, 1e9); break; case 'seat': { const v = this.veh.find(v => v.set.has(p)); if (v && !c.npc) this.board(v, c); break; } case 'sound': if (me && !(p.st > this.t)) { p.st = this.t + 1; sfx(String(v || 'bell')); } break; case 'msg': if (me && !(p.st > this.t)) { p.st = this.t + 3; this.msg(String(v || 'Hello!'), 4); } break; case 'coin': if (me) { this.burst(p.p, 12, ['#ffe27a', '#ffb800'], 9, .5, .7); sfx('coin'); this.stat(c, b.s || 'Coins', +v || 1); this.gsig('CoinCollected').fire(this.h(c), this.h(p)); if (b.re) { p.off = 1; p.back = this.t + +b.re; p.sv = p.s; p.tr0 = p.tr; p.tr = 1; p.up(); } else this.remove(p); } break;
       case 'checkpoint': if (me && this.cp !== p) { this.cp = p; c.spawn = [p.p[0], p.hi[1] + .1, p.p[2]]; sfx('check'); this.stat(c, 'Stage', Math.max(+c.st.get('Stage') || 0, +v || (+c.st.get('Stage') || 0) + 1), 1); this.burst(add(p.p, [0, 1, 0]), 24, ['#5dff9b', '#ffffff'], 12, .5, .9); this.msg('Checkpoint!', 1.4); } break;
