@@ -1,8 +1,9 @@
 // Makoria renderer: WebGL2, instanced parts, soft shadows, procedural materials, sky, water, bloom.
+import { REG, build } from './mesh.js';
 import { persp, ortho, look, m4, norm, add, mul, sub, cross, dot, len, clamp, mix3, hex } from './math.js';
 export const MATS = ['smooth', 'tiles', 'wood', 'planks', 'brick', 'grass', 'stone', 'metal', 'neon', 'glass', 'ice', 'sand', 'marble', 'fabric', 'lava', 'forcefield', 'cobble', 'diamond'];
 export const MI = Object.fromEntries(MATS.map((m, i) => [m, i]));
-export const SHAPES = ['box', 'ball', 'cyl', 'wedge', 'cone', 'rbox', 'pyramid'];
+export const SHAPES = ['box', 'ball', 'cyl', 'wedge', 'cone', 'rbox', 'pyramid', 'torus', 'tube', 'capsule', 'dome', 'bowl', 'frustum', 'vase', 'hex', 'octagon', 'star', 'heart', 'gear', 'arch', 'crescent', 'corner', 'bolt', 'cross', 'steps', 'gem', 'egg', 'coil'];
 const STR = 20;
 const COMMON = `
 vec3 tm(vec3 c){c*=.62;return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);}
@@ -22,17 +23,18 @@ const VS = `#version 300 es
 precision highp float;
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;
 layout(location=2)in vec4 i0;layout(location=3)in vec4 i1;layout(location=4)in vec4 i2;layout(location=5)in vec4 iC;layout(location=6)in vec4 iM;
-uniform mat4 uVP,uSM;out vec3 vW,vN,vO,vON;out vec4 vS;flat out vec4 vC,vM;out float vD;
+uniform mat4 uVP,uSM;out vec3 vW,vN,vO,vON,vU;out vec4 vS;flat out vec4 vC,vM;out float vD;
 void main(){mat3 m=mat3(i0.xyz,i1.xyz,i2.xyz);vec3 s=vec3(length(m[0]),length(m[1]),length(m[2]));vec3 w=m*aP+vec3(i0.w,i1.w,i2.w);
-vW=w;vN=normalize(m*(aN/(s*s)));vO=aP*s;vON=normalize(aN/s);vC=iC;vM=iM;vS=uSM*vec4(w+vN*.09,1.);gl_Position=uVP*vec4(w,1.);vD=gl_Position.w;}`;
+vW=w;vN=normalize(m*(aN/(s*s)));vO=aP*s;vU=aP;vON=normalize(aN/s);vC=iC;vM=iM;vS=uSM*vec4(w+vN*.09,1.);gl_Position=uVP*vec4(w,1.);vD=gl_Position.w;}`;
 const FS = `#version 300 es
 precision highp float;precision highp sampler2DShadow;
-in vec3 vW,vN,vO,vON;in vec4 vS;flat in vec4 vC,vM;in float vD;layout(location=0)out vec4 o;
+in vec3 vW,vN,vO,vON,vU;uniform float uSkin;uniform sampler2D uSkT;uniform vec4 uRc[6];in vec4 vS;flat in vec4 vC,vM;in float vD;layout(location=0)out vec4 o;
 uniform vec3 uCam,uAmb,uFogC;uniform vec2 uFog;uniform float uShadow,uTer;uniform sampler2DShadow uSh;uniform vec4 uLP[8];uniform vec3 uLC[8];uniform int uLN;uniform vec4 uTC[4];uniform float uDet;
 ${COMMON}
 float shadow(float nl){if(uShadow<.5)return 1.;vec3 p=vS.xyz/vS.w*.5+.5;if(p.x<.01||p.y<.01||p.x>.99||p.y>.99||p.z>1.)return 1.;float b=.0006+.0012*(1.-nl);float s=0.;float e=1./2048.;
 for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)s+=texture(uSh,vec3(p.xy+vec2(x,y)*e*1.2,p.z-b));s/=9.;vec2 q=abs(p.xy-.5)*2.;return mix(s,1.,smoothstep(.8,.98,max(q.x,q.y)));}
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vW),A=vC.rgb;float al=vC.a,gl=vM.y,sp=.18,sh=24.,re=0.;int M=int(vM.x+.5);
+if(uSkin>.5){vec3 q=abs(vON);vec4 r;vec2 t;if(q.z>=q.x&&q.z>=q.y){r=vON.z>0.?uRc[4]:uRc[5];t=vec2(vON.z>0.?vU.x+.5:.5-vU.x,.5-vU.y);}else if(q.x>=q.y){r=vON.x>0.?uRc[0]:uRc[1];t=vec2(vON.x>0.?.5-vU.z:vU.z+.5,.5-vU.y);}else{r=vON.y>0.?uRc[2]:uRc[3];t=vec2(vU.x+.5,vON.y>0.?vU.z+.5:.5-vU.z);}t=clamp(t,.012,.988);vec4 k=texture(uSkT,r.xy+t*r.zw);A=mix(A,k.rgb,k.a);}
 A=pow(A,vec3(2.2));
 vec3 an=abs(vON);vec2 u=an.y>an.x&&an.y>an.z?vO.xz:(an.x>an.z?vO.zy:vO.xy);
 float fd=1.-smoothstep(60.,220.,vD);
@@ -149,6 +151,8 @@ export class Renderer {
   }
   fit(max = 1.6) { const c = this.cv, d = Math.min(window.devicePixelRatio || 1, max) * this.scale; const w = Math.max(2, Math.round(c.clientWidth * d)), h = Math.max(2, Math.round(c.clientHeight * d)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
   texture(key, src) { let t = this.tx.get(key); if (t) return t; const gl = this.gl; t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.tx.set(key, t); return t; }
+  retex(key, src) { const t = this.tx.get(key); if (!t) return this.texture(key, src); const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D); }
+  untex(key) { const t = this.tx.get(key); if (t) { this.gl.deleteTexture(t); this.tx.delete(key); } }
   // env: sun direction and colours for a time of day
   static env(w) {
     const t = ((w.time ?? 14) % 24 + 24) % 24, a = (t - 6) / 12 * Math.PI; let s = norm([Math.cos(a) * .8, Math.sin(a), .45]); const day = clamp(s[1] * 3.2 + .35, 0, 1), night = 1 - day; if (s[1] < -.02) s = norm([-s[0], -s[1], s[2]]); s[1] = Math.max(s[1], .12); s = norm(s);
@@ -161,16 +165,16 @@ export class Renderer {
     const gl = this.gl; if (gl.isContextLost()) return; this.size(); const w = this.cv.width, h = this.cv.height, asp = w / h, W = S.world, E = Renderer.env(W); this.stats.parts = 0; this.stats.calls = 0;
     const far = Math.max(300, (W.fog || 600) * 1.15 + 50), V = look(S.cam.p, S.cam.d, S.cam.up || [0, 1, 0]), Pm = persp(S.cam.fov || 1.15, asp, .15, far), VP = m4(Pm, V); this.VP = VP; const cd = norm(S.cam.d), tn = Math.tan((S.cam.fov || 1.15) / 2), cr = [V[0], V[4], V[8]], cu = [V[1], V[5], V[9]];
     // cull and split
-    const op = {}, tr = [], shd = {}; const R = this.q >= 2 ? 70 : 48, f = S.focus || S.cam.p; const cA = Math.sqrt(1 + tn * tn), cB = Math.sqrt(1 + tn * tn * asp * asp);
-    for (const p of S.parts) { const m = p.im; const dx = m[3] - S.cam.p[0], dy = m[7] - S.cam.p[1], dz = m[11] - S.cam.p[2], r = p.rad, z = dx * cd[0] + dy * cd[1] + dz * cd[2]; const sh = p.shape; if (m[15] > .35 && !this.simple) { const ex = Math.abs(m[3] - f[0]), ez = Math.abs(m[11] - f[2]); if (ex < R + r && ez < R + r && !p.noShadow) (shd[sh] ||= []).push(m); } if (z < -r || z - r > far) continue; const x = Math.abs(dx * cr[0] + dy * cr[1] + dz * cr[2]), y = Math.abs(dx * cu[0] + dy * cu[1] + dz * cu[2]); if (x > z * tn * asp + r * cB || y > z * tn + r * cA) continue; if (z > 40 && r / z < .0018) continue; this.stats.parts++; if (m[15] < .995 || m[16] === 9 || m[16] === 15) { tr.push([z, p]); } else (op[sh] ||= []).push(m); }
+    const op = {}, tr = [], shd = {}, sk = []; const R = this.q >= 2 ? 70 : 48, f = S.focus || S.cam.p; const cA = Math.sqrt(1 + tn * tn), cB = Math.sqrt(1 + tn * tn * asp * asp);
+    for (const p of S.parts) { const m = p.im; const dx = m[3] - S.cam.p[0], dy = m[7] - S.cam.p[1], dz = m[11] - S.cam.p[2], r = p.rad, z = dx * cd[0] + dy * cd[1] + dz * cd[2]; const sh = p.shape; if (m[15] > .35 && !this.simple) { const ex = Math.abs(m[3] - f[0]), ez = Math.abs(m[11] - f[2]); if (ex < R + r && ez < R + r && !p.noShadow) (shd[sh] ||= []).push(m); } if (z < -r || z - r > far) continue; const x = Math.abs(dx * cr[0] + dy * cr[1] + dz * cr[2]), y = Math.abs(dx * cu[0] + dy * cu[1] + dz * cu[2]); if (x > z * tn * asp + r * cB || y > z * tn + r * cA) continue; if (z > 40 && r / z < .0018) continue; this.stats.parts++; if (m[15] < .995 || m[16] === 9 || m[16] === 15) { tr.push([z, p]); } else if (p.skin) sk.push(p); else (op[sh] ||= []).push(m); }
     // shadow pass
     let SM = VP; const shOn = this.q >= 1 && !this.simple && W.shadows !== false;
     if (shOn) { const px = R * 2 / 2048; const L = look([0, 0, 0], mul(E.sun, -1), [0, 1, 0]); const lp = [L[0] * f[0] + L[4] * f[1] + L[8] * f[2], L[1] * f[0] + L[5] * f[1] + L[9] * f[2], L[2] * f[0] + L[6] * f[1] + L[10] * f[2]]; L[12] = -Math.round(lp[0] / px) * px; L[13] = -Math.round(lp[1] / px) * px; L[14] = -lp[2]; SM = m4(ortho(R, R, -260, 260), L); gl.bindFramebuffer(gl.FRAMEBUFFER, this.sf); gl.viewport(0, 0, 2048, 2048); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); const P = this.P.sh; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, SM); for (const k in shd) this.inst(k, shd[k]); if (S.terrain) this.ident(S.terrain); gl.disable(gl.POLYGON_OFFSET_FILL); }
     const F = this.fbo; gl.bindFramebuffer(gl.FRAMEBUFFER, this.simple ? null : F.ms || F.main.f); gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND);
     const fogB = W.fog || 600, com = (u) => { gl.uniform3fv(u.uSun, E.sun); gl.uniform3fv(u.uSunC, E.sunC); gl.uniform3fv(u.uSkyT, E.top); gl.uniform3fv(u.uSkyH, E.hor); gl.uniform3fv(u.uGnd, E.gnd); gl.uniform1f(u.uTime, S.time % 3600); gl.uniform1f(u.uNight, E.night); if (u.uCloud) gl.uniform1f(u.uCloud, W.clouds ?? .45); if (u.uFogC) gl.uniform3fv(u.uFogC, E.fogC); if (u.uFog) gl.uniform2f(u.uFog, fogB * .35, fogB); if (u.uCam) gl.uniform3fv(u.uCam, S.cam.p); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, VP); };
     const LI = (S.lights || []).map(l => ({ l, d: len(sub(l.p, f)) - l.r })).sort((a, b) => a.d - b.d).slice(0, this.q >= 1 ? 8 : 4); const lp = new Float32Array(32), lc = new Float32Array(24); LI.forEach(({ l }, i) => { lp.set([...l.p, l.r], i * 4); lc.set(l.c.map(x => Math.pow(x, 2.2) * (l.i ?? 1)), i * 3); });
-    const setMain = (P) => { gl.useProgram(P.p); com(P.u); gl.uniformMatrix4fv(P.u.uSM, false, SM); gl.uniform3fv(P.u.uAmb, E.amb); gl.uniform1f(P.u.uShadow, shOn ? 1 : 0); gl.uniform1f(P.u.uTer, 0); gl.uniform1i(P.u.uLN, LI.length); if (LI.length) { gl.uniform4fv(P.u.uLP, lp); gl.uniform3fv(P.u.uLC, lc); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sh); gl.uniform1i(P.u.uSh, 0); };
-    let P = this.simple ? this.P.trans : this.P.main; setMain(P); for (const k in op) this.inst(k, op[k]);
+    const setMain = (P) => { gl.useProgram(P.p); com(P.u); gl.uniformMatrix4fv(P.u.uSM, false, SM); gl.uniform3fv(P.u.uAmb, E.amb); gl.uniform1f(P.u.uShadow, shOn ? 1 : 0); gl.uniform1f(P.u.uTer, 0); gl.uniform1i(P.u.uLN, LI.length); if (LI.length) { gl.uniform4fv(P.u.uLP, lp); gl.uniform3fv(P.u.uLC, lc); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sh); gl.uniform1i(P.u.uSh, 0); gl.uniform1i(P.u.uSkT, 2); gl.uniform1f(P.u.uSkin, 0); };
+    let P = this.simple ? this.P.trans : this.P.main; setMain(P); for (const k in op) this.inst(k, op[k]); if (sk.length) { gl.uniform1f(P.u.uSkin, 1); gl.activeTexture(gl.TEXTURE2); for (const p of sk) { gl.bindTexture(gl.TEXTURE_2D, this.texture(p.skin.key, p.skin.cv)); gl.uniform4fv(P.u.uRc, p.skin.rc); this.inst(p.shape, [p.im]); } gl.uniform1f(P.u.uSkin, 0); gl.activeTexture(gl.TEXTURE0); }
     if (S.terrain) { gl.uniform1f(P.u.uTer, 1); gl.uniform4fv(P.u.uTC, S.terrain.col); this.ident(S.terrain); gl.uniform1f(P.u.uTer, 0); }
     if (!S.noSky) { P = this.P.sky; gl.useProgram(P.p); com(P.u); gl.uniform1f(P.u.uDet, this.q >= 1 ? 1 : 0); gl.uniform3fv(P.u.uX, mul(cr, tn * asp)); gl.uniform3fv(P.u.uY, mul(cu, tn)); gl.uniform3fv(P.u.uZ, cd); gl.bindVertexArray(this.ev); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.CULL_FACE); }
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, this.simple ? gl.ONE : gl.ZERO, this.simple ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE); if (this.simple) { gl.colorMask(true, true, true, true); }
@@ -186,7 +190,7 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); P = this.P.comp; gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0); gl.uniform1i(P.u.uB, 1); gl.uniform1f(P.u.uK, bl ? (W.bloom ?? 1) : 0); const tc = S.tint || [0, 0, 0, 0]; gl.uniform3f(P.u.uTint, tc[0], tc[1], tc[2]); gl.uniform1f(P.u.uTA, tc[3]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, F.a.t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.main.t); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
   }
   inst(k, L) {
-    const gl = this.gl, m = this.M[k] || this.M.box, n = L.length; if (!n) return; if (n * STR > this.buf.length) this.buf = new Float32Array(Math.ceil(n * 1.5) * STR); const b = this.buf; for (let i = 0; i < n; i++) b.set(L[i], i * STR);
+    let m = this.M[k]; if (!m && REG[k]) { const b = build(REG[k]); m = this.M[k] = this.mesh(b.v, b.i, true); } m ||= this.M.box; const gl = this.gl, n = L.length; if (!n) return; if (n * STR > this.buf.length) this.buf = new Float32Array(Math.ceil(n * 1.5) * STR); const b = this.buf; for (let i = 0; i < n; i++) b.set(L[i], i * STR);
     gl.bindVertexArray(m.va); gl.bindBuffer(gl.ARRAY_BUFFER, this.ib); gl.bufferData(gl.ARRAY_BUFFER, b.subarray(0, n * STR), gl.STREAM_DRAW); for (let j = 0; j < 5; j++) gl.vertexAttribPointer(2 + j, 4, gl.FLOAT, false, STR * 4, j * 16); gl.drawElementsInstanced(gl.TRIANGLES, m.n, m.t, 0, n); this.stats.calls++;
   }
   ident(t) { const gl = this.gl; gl.bindVertexArray(t.mesh.va); gl.vertexAttrib4f(2, 1, 0, 0, 0); gl.vertexAttrib4f(3, 0, 1, 0, 0); gl.vertexAttrib4f(4, 0, 0, 1, 0); gl.vertexAttrib4f(5, 1, 1, 1, 1); gl.vertexAttrib4f(6, 0, 0, 0, 0); gl.drawElements(gl.TRIANGLES, t.mesh.n, t.mesh.t, 0); this.stats.calls++; }
