@@ -1,6 +1,6 @@
 # Makoria
 
-A site where people build, publish and play 3D games, with its own browser-based engine and Studio. It runs on ordinary PHP and MySQL hosting, including InfinityFree, and has an Android app.
+A site where people build, publish and play 3D games, with its own browser-based engine and Studio. It runs on ordinary PHP and MySQL hosting, including InfinityFree, and has an Android app for playing the games.
 
 **[Download everything](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/Makoria-Everything.zip)** · [Android app](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/Makoria.apk) · [Website installer](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/makoria.php)
 
@@ -13,6 +13,10 @@ Makoria is independent and isn't connected to Roblox Corporation. It can't open 
 3. Enter the database details and choose your owner login.
 
 It needs PHP 8.0 or newer. More detail is in [docs/START-HERE.txt](docs/START-HERE.txt).
+
+The app reads your site's address from [site-address.txt](site-address.txt). Put yours there after installing.
+
+Games are played in the app only. Building and the staff panel are on the website.
 
 ## What's in it
 

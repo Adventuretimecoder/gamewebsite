@@ -45,7 +45,7 @@ function apage(string $title, string $body, string $cur): void {
   exit;
 }
 function p_admin() {
-  need_login(); if (!staff(uid())) page404(); $s = in('s', 12) ?: 'dash'; $perm = ['user' => 'view_users', 'case' => 'view_cases', 'ticket' => 'tickets', 'find' => 'view_dashboard'][$s] ?? null;
+  need_login(); if (!staff(uid()) || in_app()) page404(); $s = in('s', 12) ?: 'dash'; $perm = ['user' => 'view_users', 'case' => 'view_cases', 'ticket' => 'tickets', 'find' => 'view_dashboard'][$s] ?? null;
   foreach (SECTS as $L) if (isset($L[$s])) $perm = $L[$s][1];
   if (!$perm || !can($perm)) apage('No access', '<p>Your role doesn\'t include this section.</p>', '');
   ("v_$s")();

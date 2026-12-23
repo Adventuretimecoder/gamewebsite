@@ -2,7 +2,10 @@ plugins { id 'com.android.application' }
 android {
     namespace 'app.makoria'
     compileSdk 35
-    defaultConfig { applicationId 'app.makoria'; minSdk 24; targetSdk 35; versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName '1.0' }
+    defaultConfig { applicationId 'app.makoria'; minSdk 24; targetSdk 35; versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName '1.1'
+        // The address lives in site-address.txt. The app also re-reads that file from GitHub, so it can change without a new APK.
+        resValue 'string', 'site_address', '"' + (rootProject.file('../site-address.txt').readLines().find { it.trim() && !it.startsWith('#') } ?: '').trim() + '"'
+    }
     signingConfigs {
         release {
             def ks = System.getenv('MK_KEYSTORE')

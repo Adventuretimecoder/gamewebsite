@@ -11,9 +11,9 @@ THE WEBSITE (makoria.php)
 
 THE APP (Makoria.apk)
 1. Open the APK on your Android phone and allow the install when it asks.
-2. Type your site address the first time. The app remembers it.
-   To change it later, press Back until it asks to close, then choose
-   "Change site address".
+2. Log in with the same account you use on the website.
+The app finds your site by itself. The address is in site-address.txt on GitHub.
+Games are played in the app. The staff panel is only on the website.
 
 EMAIL WITH GMAIL
 Staff panel > Email. You need a Google app password (16 letters), not your normal one.
