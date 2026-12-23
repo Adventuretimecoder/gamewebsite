@@ -1,0 +1,29 @@
+MAKORIA - START HERE
+
+THE WEBSITE (makoria.php)
+1. Make a new site on InfinityFree. Don't use the folder of a site you already have.
+2. In its control panel, create a MySQL database.
+3. Open the File Manager, go into the empty htdocs folder, and upload makoria.php.
+4. Visit https://YOUR-SITE/makoria.php
+5. Fill in the database details and choose your owner login. It installs everything,
+   checks every file, then deletes itself.
+6. Turn on the free SSL certificate in InfinityFree so the address works with https.
+
+THE APP (Makoria.apk)
+1. Open the APK on your Android phone and allow the install when it asks.
+2. Type your site address the first time. The app remembers it.
+   To change it later, press Back until it asks to close, then choose
+   "Change site address".
+
+EMAIL WITH GMAIL
+Staff panel > Email. You need a Google app password (16 letters), not your normal one.
+Port 587 is the one InfinityFree allows.
+
+AI WITH GEMINI
+Get a key at aistudio.google.com, then Staff panel > AI.
+Google only allows this for adults, in apps that aren't for under-18s. If you open
+sign-ups to people under 18, Makoria turns AI off by itself.
+
+UPDATING LATER
+Upload the new makoria.php to the same folder and open it. Log in as the owner.
+Your accounts, games and settings stay.

@@ -1,0 +1,58 @@
+name: Build Makoria
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - name: Check the PHP and pack the installer
+        run: |
+          for f in site/index.php site/app/*.php tools/*.php; do php -l "$f" > /dev/null; done
+          php tools/build.php
+      # Android only installs an update over an older copy if both were signed with the same key.
+      # Add your own key as the secrets MK_KEYSTORE_B64 and MK_KEY_PASS, or let this keep one in the cache.
+      - name: Restore the app signing key
+        uses: actions/cache/restore@v4
+        with: { path: ~/makoria-key, key: makoria-signing-key }
+      - name: Prepare the app signing key
+        env:
+          B64: ${{ secrets.MK_KEYSTORE_B64 }}
+          PASS: ${{ secrets.MK_KEY_PASS }}
+        run: |
+          mkdir -p ~/makoria-key; K=~/makoria-key
+          if [ -n "$B64" ]; then echo "$B64" | base64 -d > $K/own.jks; echo "MK_KEYSTORE=$K/own.jks" >> $GITHUB_ENV; echo "MK_KEY_PASS=$PASS" >> $GITHUB_ENV
+          else
+            if [ ! -f $K/key.jks ]; then openssl rand -hex 20 > $K/pass; keytool -genkeypair -keystore $K/key.jks -storepass "$(cat $K/pass)" -keypass "$(cat $K/pass)" -alias makoria -keyalg RSA -keysize 3072 -validity 12000 -dname "CN=Makoria"; fi
+            P=$(cat $K/pass); echo "::add-mask::$P"; echo "MK_KEYSTORE=$K/key.jks" >> $GITHUB_ENV; echo "MK_KEY_PASS=$P" >> $GITHUB_ENV
+          fi
+      - name: Keep the app signing key
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with: { path: ~/makoria-key, key: makoria-signing-key }
+      - name: Build the app
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+      - name: Collect the files
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Makoria.apk
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs dist/Makoria.apk
+          cp docs/START-HERE.txt dist/START-HERE.txt
+          git archive --format=zip --prefix=source/ -o dist/source.zip HEAD
+          cd dist && zip -q Makoria-Everything.zip Makoria.apk makoria.php START-HERE.txt source.zip && ls -la
+      - name: Publish the download
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "v1.0.$GITHUB_RUN_NUMBER" dist/Makoria-Everything.zip dist/Makoria.apk dist/makoria.php --title "Makoria 1.0.$GITHUB_RUN_NUMBER" --notes "Makoria.apk is the Android app. makoria.php is the whole website in one file. Makoria-Everything.zip has both, plus the source code." --latest

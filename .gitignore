@@ -1,0 +1,11 @@
+dist/
+site/app/config.php
+site/app/files.json
+site/media/*
+!site/media/seed_*
+!site/media/.htaccess
+android/.gradle/
+android/build/
+android/app/build/
+*.jks
+*.keystore
