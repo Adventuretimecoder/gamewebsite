@@ -1,2 +1,2 @@
 # The Makoria app opens the address below. Change it here and the app follows, with no new APK.
-# Example: https://mysite.42web.io
+https://makoria.42web.io
