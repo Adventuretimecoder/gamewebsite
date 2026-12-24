@@ -4,4 +4,4 @@ window.MK = { math, Renderer, MATS, SHAPES, Session, AvatarView, paint, esc, sto
 import * as mesh from './mesh.js'; import { MODELS, model, place } from './models.js'; import { FX, tedit, tstore, TN } from './world.js'; import { TUNES, music, musicOff } from './sound.js'; import { SHEET, FACEMAP, clothReady, clothImage } from './avatar.js';
 Object.assign(window.MK, { mesh, MODELS, model, place, FX, tedit, tstore, TN, TUNES, music, musicOff, SHEET, FACEMAP, clothReady, clothImage, version: '2.0' });
 import { partsThumb } from './play.js'; window.MK.partsThumb = (L, s, y) => partsThumb(L, s, y, Part);
-import { Net, Watch } from './net.js'; Object.assign(window.MK, { Net, Watch });
+import { Net, Watch, relay } from './net.js'; Object.assign(window.MK, { Net, Watch, relay });

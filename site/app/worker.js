@@ -2,21 +2,24 @@
    Room: one game server. Hub: the list of running servers and how much of the daily allowance is used.
    Nobody gets in without a pass signed by the website, and only the website can send staff commands. */
 import { DurableObject } from 'cloudflare:workers';
-const VER = 1;
+const VER = 2;
 const E = new TextEncoder(), D = new TextDecoder(), KC = new Map();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-async function key(k) { if (!KC.has(k)) KC.set(k, await crypto.subtle.importKey('raw', E.encode(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])); return KC.get(k); }
+async function key(k) { if (!KC.has(k)) KC.set(k, await crypto.subtle.importKey('raw', E.encode(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify', 'sign'])); return KC.get(k); }
 async function open(t, k) { try { const [a, m] = String(t).split('.'); if (!await crypto.subtle.verify('HMAC', await key(k), unb(m), E.encode(a))) return null; const d = JSON.parse(D.decode(unb(a))); return d.exp > Date.now() / 1000 ? d : null; } catch { return null; } }
-const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json' } });
+const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+/* Replies go back through a browser, so they are signed too. The website only believes a reply to the exact command it asked for. */
+const b64s = s => { const u = E.encode(s); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+async function seal(r, d, k) { const a = b64s(JSON.stringify({ r, d, exp: Math.floor(Date.now() / 1000) + 120 })); return new Response(a + '.' + b64(await crypto.subtle.sign('HMAC', await key(k), E.encode(a))), { headers: { 'content-type': 'text/plain', 'access-control-allow-origin': '*', 'cache-control': 'no-store' } }); }
 const day = () => Math.floor(Date.now() / 864e5), num = (x, a, b) => Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : 0, r2 = x => Math.round(x * 100) / 100;
 
 export default {
   async fetch(q, env) {
     const u = new URL(q.url), m = u.pathname.match(/^\/s\/([a-z0-9]{12})$/); if (m && q.headers.get('upgrade') === 'websocket') return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(q);
     if (u.pathname === '/x' && q.method === 'POST') {
-      const t = await open(await q.text(), env.KEY); if (!t || t.k !== 'x') return J({ error: 'refused' }, 403); if (t.c === 'ping') return J({ ok: 1, v: VER }); if (t.c === 'list') return J(await env.HUB.get(env.HUB.idFromName('hub')).list());
-      const o = {}; await Promise.all((t.s || []).slice(0, 40).map(async s => { try { o[s] = await env.ROOM.get(env.ROOM.idFromName(s)).cmd(s, t.c, t.a || {}); } catch (e) { o[s] = { error: String(e.message || e).slice(0, 120) }; } })); return J({ ok: 1, r: o });
+      const t = await open(await q.text(), env.KEY); if (!t || t.k !== 'x') return J({ error: 'refused' }, 403); if (t.c === 'ping') return seal(t.r, { ok: 1, v: VER }, env.KEY); if (t.c === 'list') return seal(t.r, await env.HUB.get(env.HUB.idFromName('hub')).list(), env.KEY);
+      const o = {}; await Promise.all((t.s || []).slice(0, 40).map(async s => { try { o[s] = await env.ROOM.get(env.ROOM.idFromName(s)).cmd(s, t.c, t.a || {}); } catch (e) { o[s] = { error: String(e.message || e).slice(0, 120) }; } })); return seal(t.r, { ok: 1, r: o }, env.KEY);
     }
     return new Response('Makoria game servers');
   }

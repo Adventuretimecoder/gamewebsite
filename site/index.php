@@ -11,7 +11,8 @@ try {
   if (me() && me()['mustname'] && !$post && !in_array($p, ['rename', 'article', 'standing', 'support', 'data', 'held'])) go('?p=rename');
   if ($p === 'do') {
     if (!$post) go('?p=home'); $a = in('a', 20); $j = isset($_SERVER['HTTP_X_JSON']) || in_array($a, JSONA);
-    try { if (!preg_match('/^[a-z_0-9]+$/', $a) || !function_exists("a_$a")) fail('Unknown action.'); csrf_check(); $r = "a_$a"(); }
+    try { if (!preg_match('/^[a-z_0-9]+$/', $a) || !function_exists("a_$a")) fail('Unknown action.'); csrf_check(); $GLOBALS['RELAY'] = 1; $r = "a_$a"(); }
+    catch (Relay $e) { if ($j) json_out(['ok' => false, 'relay' => $e->x]); relay_page($e->x); }
     catch (Oops $e) { if ($j) json_out(['ok' => false, 'error' => $e->getMessage()]); flash($e->getMessage(), 'err'); go(back()); }
     if (is_array($r)) { if ($j) json_out($r); go($r['to'] ?? back()); } if ($j) json_out(['ok' => true, 'to' => $r]); go($r);
   }

@@ -31,7 +31,7 @@ Games are played in the app only. Building and the staff panel are on the websit
 WebGL2 renderer with instancing, soft shadows, 18 procedural materials, day and night, water, bloom and generated terrain. Physics, characters, enemies and tools. Scripts run in their own interpreter, so a creator's code can't reach the page, the network or anyone's account. Rigid bodies use [cannon-es](https://github.com/pmndrs/cannon-es) (MIT).
 
 ### Live servers
-`site/app/worker.js` runs on Cloudflare's free plan (Workers and Durable Objects). The owner pastes an API token once under Staff panel, Server setup, and the site uploads it. Joining and staff commands use passes signed by the site. Without it, games are single player.
+`site/app/worker.js` runs on Cloudflare's free plan (Workers and Durable Objects). The owner pastes an API token once under Staff panel, Server setup, and the site uploads it. Joining and staff commands use passes signed by the site and carried by the browser, because InfinityFree doesn't let sites contact workers.dev. Without it, games are single player.
 
 ### Site
 Accounts with two-step login, avatars, marketplace with a currency ledger, friends, filtered chat, communities, creator teams and versions, help center, tickets answered by an AI assistant, account tools unlocked by an emailed code, reports, appeals, and a staff panel with 25 roles, approvals, emergency switches and a tamper-evident audit log.
