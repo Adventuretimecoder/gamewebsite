@@ -2,14 +2,14 @@
 
 A site where people build, publish and play 3D games, with its own browser-based engine and Studio. It runs on ordinary PHP and MySQL hosting, including InfinityFree, and has an Android app for playing the games.
 
-**[Download everything](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/Makoria-Everything.zip)** · [Android app](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/Makoria.apk) · [Website installer](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/makoria.php)
+**[Download everything](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/Makoria-Everything.zip)** · [Android app](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/Makoria.apk) · [New website](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/makoria-full.php) · [Website update](https://github.com/Adventuretimecoder/gamewebsite/releases/latest/download/makoria.php)
 
 Makoria is independent and isn't connected to Roblox Corporation. It can't open or run Roblox games.
 
 ## Install
 
 1. Create an empty site and a MySQL database on your host.
-2. Upload `makoria.php` and open it in your browser.
+2. Upload `makoria-full.php` and open it in your browser.
 3. Enter the database details and choose your owner login.
 
 It needs PHP 8.0 or newer. More detail is in [docs/START-HERE.txt](docs/START-HERE.txt).
@@ -25,13 +25,13 @@ Games are played in the app only. Building and the staff panel are on the websit
 | `engine/` | Renderer, runtime, script language, Studio and starter games |
 | `site/` | The PHP website. `site/assets/engine.js` and `studio.js` are built from `engine/` |
 | `android/` | The Android app |
-| `tools/` | Packs `site/` into the one-file installer |
+| `tools/` | Packs `site/` into the one-file installers. `makoria.php` only has what changed since the release in `base.json` |
 
 ### Engine
 WebGL2 renderer with instancing, soft shadows, 18 procedural materials, day and night, water, bloom and generated terrain. Physics, characters, enemies and tools. Scripts run in their own interpreter, so a creator's code can't reach the page, the network or anyone's account. Rigid bodies use [cannon-es](https://github.com/pmndrs/cannon-es) (MIT).
 
 ### Site
-Accounts with two-step login, avatars, marketplace with a currency ledger, friends, filtered chat, communities, creator teams and versions, help center, tickets, reports, appeals, and a staff panel with 25 roles, approvals, emergency switches and a tamper-evident audit log.
+Accounts with two-step login, avatars, marketplace with a currency ledger, friends, filtered chat, communities, creator teams and versions, help center, tickets answered by an AI assistant, account tools unlocked by an emailed code, reports, appeals, and a staff panel with 25 roles, approvals, emergency switches and a tamper-evident audit log.
 
 ## Not built yet
 

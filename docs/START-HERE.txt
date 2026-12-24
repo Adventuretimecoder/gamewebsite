@@ -1,10 +1,10 @@
 MAKORIA - START HERE
 
-THE WEBSITE (makoria.php)
+A NEW WEBSITE (makoria-full.php)
 1. Make a new site on InfinityFree. Don't use the folder of a site you already have.
 2. In its control panel, create a MySQL database.
-3. Open the File Manager, go into the empty htdocs folder, and upload makoria.php.
-4. Visit https://YOUR-SITE/makoria.php
+3. Open the File Manager, go into the empty htdocs folder, and upload makoria-full.php.
+4. Visit https://YOUR-SITE/makoria-full.php
 5. Fill in the database details and choose your owner login. It installs everything,
    checks every file, then deletes itself.
 6. Turn on the free SSL certificate in InfinityFree so the address works with https.
@@ -24,6 +24,12 @@ Get a key at aistudio.google.com, then Staff panel > AI.
 Google only allows this for adults, in apps that aren't for under-18s. If you open
 sign-ups to people under 18, Makoria turns AI off by itself.
 
+AI SUPPORT
+The AI answers support requests by itself. Change what it may do under Staff panel >
+AI desk. Account tools on a ticket stay locked until the person types the code we email
+them. Only the owner can open them without one.
+
 UPDATING LATER
-Upload the new makoria.php to the same folder and open it. Log in as the owner.
+Upload the new makoria.php to the same folder and open it. It only has the files that
+changed. If it says your site is too old for it, use makoria-full.php instead. Log in as the owner.
 Your accounts, games and settings stay.

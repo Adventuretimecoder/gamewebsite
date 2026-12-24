@@ -9,7 +9,7 @@ const SECTS = [
   'Users' => ['users' => ['Users', 'view_users'], 'linked' => ['Linked accounts', 'view_security']],
   'Investigations' => ['inq' => ['Investigations', 'view_inq']],
   'Appeals' => ['appeals' => ['Appeals', 'appeals']],
-  'Support' => ['tickets' => ['Tickets', 'tickets'], 'agents' => ['Agents', 'tickets'], 'canned' => ['Saved replies', 'tickets'], 'articles' => ['Help articles', 'articles']],
+  'Support' => ['tickets' => ['Tickets', 'tickets'], 'aidesk' => ['AI desk', 'tickets'], 'agents' => ['Agents', 'tickets'], 'canned' => ['Saved replies', 'tickets'], 'articles' => ['Help articles', 'articles']],
   'Communities' => ['groups' => ['Communities', 'manage_groups']],
   'Creators' => ['creators' => ['Creators', 'creators'], 'xfer' => ['Ownership transfers', 'transfer']],
   'Games' => ['games' => ['Games', 'review_games'], 'edits' => ['Page changes', 'review_games'], 'updates' => ['Game updates', 'review_games']],
