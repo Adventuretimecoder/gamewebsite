@@ -44,7 +44,7 @@ function apage(string $title, string $body, string $cur): void {
   exit;
 }
 function p_admin() {
-  need_login(); if (!staff(uid()) || in_app()) page404(); $s = in('s', 12) ?: desk_home(); $perm = ['user' => 'view_users', 'case' => 'view_cases', 'ticket' => 'tickets', 'find' => 'view_dashboard'][$s] ?? null;
+  need_login(); if (!staff(uid()) || in_app()) page404(); $s = in('s', 12) ?: desk_home(); $perm = ['user' => 'view_users', 'case' => 'view_cases', 'ticket' => 'tickets', 'server' => 'servers', 'replay' => 'watch', 'find' => 'view_dashboard'][$s] ?? null;
   $perm = $perm ?? (sect_perm($s) ?: null);
   if (!$perm || !can($perm)) apage('No access', '<p>Your role doesn\'t include this section.</p>', '');
   if (setting('staff_2fa', '0') === '1' && !me()['twofa']) apage('Turn on two-step login', '<p>The owner asks everyone on the team to use two-step login. <a href="' . u('settings', ['t' => 'sec']) . '">Set it up in Settings</a>, then come back.</p>', '');
@@ -116,7 +116,7 @@ function v_ledger() {
   $bad = all('SELECT u.id, u.sparks, COALESCE(SUM(l.amt),0) s FROM {users} u LEFT JOIN {ledger} l ON l.uid=u.id WHERE u.sys=0 GROUP BY u.id, u.sparks HAVING u.sparks<>s LIMIT 20');
   apage('Sparks ledger', box('Reconciliation', $bad ? '<p>These balances don\'t match their history:</p>' . tbl(['User', 'Balance', 'History adds up to'], array_map(fn($b) => [al($b['id']), $b['sparks'], $b['s']], $bad)) : '<p>Every balance matches its history.</p>') . flt('ledger', inp('q', $qq, 'placeholder="Username" aria-label="Username"') . '<button>Look up</button>') . tbl(['ID', 'When', 'User', 'Type', 'Amount', 'Balance', 'Reference', 'Note', 'By', ''], array_map(fn($l) => [$l['id'], dt($l['at']), al($l['uid']), h($l['kind']), $l['amt'], $l['bal'], h($l['ref']), h($l['note']), $l['actor'] ? al($l['actor']) : '', $l['kind'] === 'buy' && can('adjust') && !val('SELECT 1 FROM {ledger} WHERE idem=?', ['r' . $l['id']]) ? whyf('Refund', 's_refund', ['id' => $l['id']], 'Refund this purchase and take the item back?') : ''], all("SELECT * FROM {ledger} WHERE $w ORDER BY id DESC LIMIT 120", $a)), 'No transactions.'), 'ledger');
 }
-const SWITCHES = ['play' => 'Playing games', 'publish' => 'Publishing games', 'uploads' => 'Image uploads', 'market' => 'Marketplace', 'messages' => 'Private messages', 'chat' => 'Public chat', 'comments' => 'Comments', 'support' => 'Support requests', 'ai' => 'AI features'];
+const SWITCHES = ['play' => 'Playing games', 'servers' => 'Playing together', 'publish' => 'Publishing games', 'uploads' => 'Image uploads', 'market' => 'Marketplace', 'messages' => 'Private messages', 'chat' => 'Public chat', 'comments' => 'Comments', 'support' => 'Support requests', 'ai' => 'AI features'];
 function v_ai() {
   $b = ai_block(); $r = []; foreach (AI_PROV as $k => [$n, $d]) { $has = setting("ai_key_$k") !== ''; $r[] = ["<b>$n</b>", inp("key_$k", '', 'autocomplete="off" placeholder="' . ($has ? 'Saved. Leave empty to keep it.' : 'Paste the key') . "\" aria-label=\"$n key\"", 'password'), inp("model_$k", setting("ai_model_$k"), "placeholder=\"$d\" maxlength=\"80\" aria-label=\"$n model\""), $has ? "<label class=\"ck\"><input type=\"checkbox\" name=\"del_$k\" value=\"1\"> Remove</label>" : '']; }
   $st = one('SELECT COUNT(*) n, COALESCE(SUM(ok=0),0) f, AVG(ms) ms FROM {ailog} WHERE at>?', [time() - 2592000]);

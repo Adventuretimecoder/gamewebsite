@@ -29,6 +29,10 @@ The AI answers support requests by itself. Change what it may do under Staff pan
 AI desk. Account tools on a ticket stay locked until the person types the code we email
 them. Only the owner can open them without one.
 
+PLAYING TOGETHER
+Staff panel > Servers > Server setup. Make a free Cloudflare account, create a token with
+the Edit Cloudflare Workers template and paste it. Until then everyone plays alone.
+
 UPDATING LATER
 Upload the new makoria.php to the same folder and open it. It only has the files that
 changed. If it says your site is too old for it, use makoria-full.php instead. Log in as the owner.

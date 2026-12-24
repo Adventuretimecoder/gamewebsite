@@ -30,12 +30,15 @@ Games are played in the app only. Building and the staff panel are on the websit
 ### Engine
 WebGL2 renderer with instancing, soft shadows, 18 procedural materials, day and night, water, bloom and generated terrain. Physics, characters, enemies and tools. Scripts run in their own interpreter, so a creator's code can't reach the page, the network or anyone's account. Rigid bodies use [cannon-es](https://github.com/pmndrs/cannon-es) (MIT).
 
+### Live servers
+`site/app/worker.js` runs on Cloudflare's free plan (Workers and Durable Objects). The owner pastes an API token once under Staff panel, Server setup, and the site uploads it. Joining and staff commands use passes signed by the site. Without it, games are single player.
+
 ### Site
 Accounts with two-step login, avatars, marketplace with a currency ledger, friends, filtered chat, communities, creator teams and versions, help center, tickets answered by an AI assistant, account tools unlocked by an emailed code, reports, appeals, and a staff panel with 25 roles, approvals, emergency switches and a tamper-evident audit log.
 
 ## Not built yet
 
-- Playing in the same game with other people. Games are single player for now.
+- Fully shared worlds. Players on a server share movement, tools, vehicles, chat and map enemies. Coins, doors and enemies made by scripts are per player unless the creator shares them with `server`.
 - Trading, parties and group chats.
 - Uploading audio or outside 3D models.
 - Splitting tickets or cases, saved filters, reply-time targets and staff training cases.
@@ -57,6 +60,7 @@ Pushing to `main` builds the app and the installer and publishes both as a relea
 ## Version 2
 
 - `engine/mesh.js`: triangle meshes, extra shapes, cut/join, bend/twist, file import (OBJ, GLB, GLTF, STL), collision
+- `engine/net.js`: playing on a live server, and the staff viewer for live games and replays
 - `engine/models.js`: 34 ready-made models, including drivable vehicles
 - `engine/workshop.js`: Studio's modeling, arranging, land sculpting and model library tools
 - `engine/clothes.js`: the clothing maker. Build it like the others: `esbuild clothes.js --bundle --minify --target=es2021 --outfile=../site/assets/clothes.js`
