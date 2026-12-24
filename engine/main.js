@@ -5,3 +5,4 @@ import * as mesh from './mesh.js'; import { MODELS, model, place } from './model
 Object.assign(window.MK, { mesh, MODELS, model, place, FX, tedit, tstore, TN, TUNES, music, musicOff, SHEET, FACEMAP, clothReady, clothImage, version: '2.0' });
 import { partsThumb } from './play.js'; window.MK.partsThumb = (L, s, y) => partsThumb(L, s, y, Part);
 import { Net, Watch, relay } from './net.js'; Object.assign(window.MK, { Net, Watch, relay });
+import { tryGame } from './try.js'; import { snd } from './sound.js'; Object.assign(window.MK, { tryGame, snd });

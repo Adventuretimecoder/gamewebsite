@@ -1,6 +1,6 @@
 <?php
 if (!defined('MK')) exit;
-const MK_VERSION = 6;
+const MK_VERSION = 7;
 /* Every statement is safe to run again, so installing a newer build upgrades in place. */
 function mk_schema(): array {
   $id = 'id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY';
@@ -99,6 +99,13 @@ function mk_schema(): array {
   'gcoms' => "$id, gid INT UNSIGNED NOT NULL, post INT UNSIGNED NOT NULL, uid INT UNSIGNED NOT NULL, body VARCHAR(400) NOT NULL, at INT NOT NULL, hid TINYINT NOT NULL DEFAULT 0, KEY post (post,id), KEY uid (uid)",
   'glikes' => "post INT UNSIGNED NOT NULL, uid INT UNSIGNED NOT NULL, PRIMARY KEY (post,uid)",
   'ginv' => "code VARCHAR(16) NOT NULL PRIMARY KEY, gid INT UNSIGNED NOT NULL, uid INT UNSIGNED NOT NULL, left1 INT NOT NULL, exp INT NOT NULL, KEY gid (gid)",
+  'gchk' => "$id, ref INT UNSIGNED NOT NULL, ver INT NOT NULL, data MEDIUMTEXT, lvl TINYINT NOT NULL DEFAULT 0, st VARCHAR(6) NOT NULL DEFAULT 'ok', sum TEXT, rev INT UNSIGNED NULL, note VARCHAR(300) NOT NULL DEFAULT '', at INT NOT NULL, KEY ref (ref,ver), KEY st (st)",
+  'gign' => "exp INT UNSIGNED NOT NULL, h CHAR(12) NOT NULL, uid INT UNSIGNED NOT NULL, at INT NOT NULL, PRIMARY KEY (exp,h)",
+  'fps' => "exp INT UNSIGNED NOT NULL, h INT UNSIGNED NOT NULL, PRIMARY KEY (exp,h), KEY h (h)",
+  'gcut' => "$id, exp INT UNSIGNED NOT NULL, act INT UNSIGNED NULL, kind VARCHAR(6) NOT NULL, ks MEDIUMTEXT, data MEDIUMBLOB, name VARCHAR(200) NOT NULL DEFAULT '', uid INT UNSIGNED NOT NULL, st VARCHAR(5) NOT NULL DEFAULT 'on', at INT NOT NULL, KEY exp (exp)",
+  'bmod' => "$id, name VARCHAR(60) NOT NULL, mesh MEDIUMTEXT, sigs MEDIUMTEXT, why VARCHAR(300) NOT NULL DEFAULT '', uid INT UNSIGNED NOT NULL, st VARCHAR(4) NOT NULL DEFAULT 'on', found MEDIUMTEXT, cur INT NOT NULL DEFAULT 0, at INT NOT NULL",
+  'gstr' => "$id, uid INT UNSIGNED NOT NULL, act INT UNSIGNED NULL, exp INT UNSIGNED NULL, why VARCHAR(300) NOT NULL DEFAULT '', until INT NOT NULL, st TINYINT NOT NULL DEFAULT 1, by1 INT UNSIGNED NULL, at INT NOT NULL, KEY uid (uid)",
+  'clim' => "uid INT UNSIGNED NOT NULL PRIMARY KEY, per INT NOT NULL DEFAULT 0, hold TINYINT NOT NULL DEFAULT 0, until INT NOT NULL, act INT UNSIGNED NULL",
   'chk' => "$id, ref INT UNSIGNED NOT NULL, ver INT NOT NULL, data MEDIUMTEXT, st VARCHAR(10) NOT NULL DEFAULT 'pending', rev INT UNSIGNED NULL, note VARCHAR(300) NOT NULL DEFAULT '', at INT NOT NULL, KEY st (st), KEY ref (ref)",
   'canned' => "$id, title VARCHAR(60) NOT NULL, body VARCHAR(2000) NOT NULL, team VARCHAR(20) NOT NULL DEFAULT ''",
   'tlink' => "tid INT UNSIGNED NOT NULL, kind VARCHAR(8) NOT NULL, ref INT UNSIGNED NOT NULL, uid INT UNSIGNED NOT NULL, at INT NOT NULL, PRIMARY KEY (tid,kind,ref)",
@@ -121,7 +128,7 @@ const RULES0 = [['1.1', 'Bullying and harassment', 'Insults, threats to embarras
 function mk_migrate(): void {
   foreach (mk_schema() as $s) q($s);
   foreach (mk_columns() as $t => $C) { $have = array_map('strtolower', array_column(all("SHOW COLUMNS FROM {{$t}}"), 'Field')); foreach ($C as $c => $d) if (!in_array($c, $have)) q("ALTER TABLE {{$t}} ADD COLUMN $c $d"); }
-  $v = (int)setting('schema', '0'); if ($v < 2) mk_to2($v > 0); if ($v < 3) mk_to3(); if ($v < 4) mk_to4(); if ($v < 5) mk_to5(); set_setting('schema', MK_VERSION);
+  $v = (int)setting('schema', '0'); if ($v < 2) mk_to2($v > 0); if ($v < 3) mk_to3(); if ($v < 4) mk_to4(); if ($v < 5) mk_to5(); if ($v < 7) mk_to7(); set_setting('schema', MK_VERSION);
 }
 function mk_to2(bool $old): void {
   if (!val('SELECT 1 FROM {rules} LIMIT 1')) { foreach (RULES0 as [$c, $t, $d]) ins('rules', ['code' => $c, 'title' => $t, 'descr' => $d]); ins('rulelog', ['data' => json_encode(RULES0), 'why' => 'First version', 'at' => time()]); }
@@ -146,6 +153,7 @@ function mk_to3(): void {
   q("UPDATE {tickets} SET due=created+86400*FIELD(pri,4,3,2,1) WHERE due IS NULL AND st NOT IN ('resolved','closed')");
 }
 function mk_to4(): void { q('UPDATE {articles} SET body=REPLACE(body,?,?) WHERE slug=?', ['questions you type in Help and Studio are sent to an outside AI company', 'questions you type in Help and Studio, and support requests, are sent to an outside AI company', 'privacy']); }
+function mk_to7(): void { foreach (['safety', 'creator'] as $s) if ($d = one('SELECT id,sects FROM {depts} WHERE slug=?', [$s])) q('UPDATE {depts} SET sects=? WHERE id=?', [json_encode(array_values(array_unique(array_merge(json_decode($d['sects'], true) ?: [], ['checks', 'bmods'])))), $d['id']]); }
 function mk_to5(): void {
   if ($d = one("SELECT id,sects FROM {depts} WHERE slug='safety'")) q('UPDATE {depts} SET sects=? WHERE id=?', [json_encode(array_values(array_unique(array_merge(json_decode($d['sects'], true) ?: [], ['servers', 'replays', 'srvbans'])))), $d['id']]);
   foreach (all('SELECT id,perms FROM {roles}') as $r) { $p = json_decode($r['perms'], true) ?: []; foreach (['servers', 'watch'] as $k) if (!in_array($k, $p) && !array_diff(PERM3[$k], $p)) $p[] = $k; q('UPDATE {roles} SET perms=? WHERE id=?', [json_encode(array_values($p)), $r['id']]); }

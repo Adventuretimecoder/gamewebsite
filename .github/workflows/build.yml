@@ -20,6 +20,7 @@ jobs:
       - name: Check the PHP and pack the installer
         run: |
           for f in site/index.php site/app/*.php tools/*.php; do php -l "$f" > /dev/null; done
+          sudo apt-get install -y zopfli > /dev/null
           php tools/build.php
       # Android only installs an update over an older copy if both were signed with the same key.
       # Add your own key as the secrets MK_KEYSTORE_B64 and MK_KEY_PASS, or let this keep one in the cache.
@@ -55,4 +56,4 @@ jobs:
       - name: Publish the download
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release create "v2.4.$GITHUB_RUN_NUMBER" dist/Makoria-Everything.zip dist/Makoria.apk dist/makoria.php dist/makoria-full.php --title "Makoria 2.4.$GITHUB_RUN_NUMBER" --notes "Makoria.apk is the Android app. makoria.php updates an existing site and only has the files that changed. makoria-full.php is the whole website, for a new install. Makoria-Everything.zip has all of them, plus the source code." --latest
+          gh release create "v2.5.$GITHUB_RUN_NUMBER" dist/Makoria-Everything.zip dist/Makoria.apk dist/makoria.php dist/makoria-full.php --title "Makoria 2.5.$GITHUB_RUN_NUMBER" --notes "Makoria.apk is the Android app. makoria.php updates an existing site and only has the files that changed. makoria-full.php is the whole website, for a new install. Makoria-Everything.zip has all of them, plus the source code." --latest
