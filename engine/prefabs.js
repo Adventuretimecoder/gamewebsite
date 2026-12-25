@@ -1,7 +1,7 @@
 // Ready-made models and starter games. Everything is original and built from engine parts.
 import { DEF_WORLD, height } from './world.js';
 import { meshesFor } from './mesh.js';
-import { place } from './models.js';
+import { place } from './models.js'; import { Coaster } from './coaster.js';
 let rs = 7; const R = () => (rs = (rs * 16807) % 2147483647) / 2147483647; const rr = (a, b) => a + R() * (b - a);
 export const P = (t, p, s, c, m, o = {}) => ({ n: o.n || 'Part', t, p: p.map(v => +v.toFixed(3)), r: o.r || [0, 0, 0], s, c, m: m || 'smooth', an: 1, co: 1, tr: 0, ...o });
 let G = 1; const grp = (n, L) => { const g = n + '-' + (G++).toString(36) + Math.floor(Math.random() * 1e4).toString(36); return L.map(x => ({ ...x, gr: g })); };
@@ -31,7 +31,7 @@ export const TEMPLATES = {
   Island: () => { rs = 11; const T = { size: 320, amp: 34, seed: 4, scale: 70, kind: 'hills', biome: 'grass', flat: 26, flatY: 9, island: 1, shore: 5, y: 0 }; const a = [spawn([0, 9.5, 0])]; for (let i = 0; i < 46; i++) { const x = rr(-120, 120), z = rr(-120, 120), h = height(T, x, z); if (h > 6 && Math.hypot(x, z) > 24) a.push(R() < .7 ? PREFAB.Tree(x, h - .4, z, rr(.8, 1.4)) : PREFAB.Rock(x, h - .3, z, rr(.6, 1.6))); } return game({ terrain: T, water: 3.5, fog: 520, time: 15.5 }, a); },
   City: () => { rs = 5; const a = [base('#5d6470', 'stone', 260), spawn([0, .5, 24])]; for (const i of [-1, 0, 1]) { a.push(P('box', [i * 70, .05, 0], [16, .2, 260], '#33363e', 'smooth'), P('box', [0, .06, i * 70], [260, .2, 16], '#33363e', 'smooth')); } for (const x of [-105, -35, 35, 105]) for (const z of [-105, -35, 35, 105]) { a.push(P('box', [x, .3, z], [50, .6, 50], '#a5abb7', 'tiles')); if (Math.hypot(x, z) < 60 && z > 0) { a.push(PREFAB.Tree(x - 10, .6, z), PREFAB.Tree(x + 10, .6, z + 6), PREFAB.Lamp(x, .6, z)); continue; } const h = 24 + Math.floor(R() * 7) * 10, c = ['#c7b299', '#9fb1c9', '#b7756a', '#d8dde6'][Math.floor(R() * 4)]; a.push(P('box', [x, h / 2 + .6, z], [34, h, 34], c, 'brick')); for (let f = 0; f < h / 10; f++) a.push(P('box', [x, 6 + f * 10, z], [34.6, 4.5, 34.6], f % 3 ? '#8fc7e8' : '#ffe6a6', f % 3 ? 'glass' : 'neon', { tr: f % 3 ? .15 : 0, co: 0 })); a.push(P('box', [x, h + 1.2, z], [36, 1.4, 36], '#4a4f5b', 'stone')); } a.push(PREFAB.Car(4, .1, -30), PREFAB.Car(-66, .1, 20)); return game({ time: 18.2, clouds: .6, fog: 480 }, a); },
   Obstacle: () => SkyHop(), Coins: () => Canyon(), Physics: () => CrashLab(), Survival: () => Lodge(),
-  Racetrack: () => Racetrack(), Village: () => Village(),
+  Racetrack: () => Racetrack(), Village: () => Village(), 'Theme park': () => { const g = Coaster(), d = game(g.world, g.parts, g.scripts); for (const k of ['anims', 'cuts', 'fxs', 'snds']) d[k] = g[k]; return d; },
 };
 export function SkyHop() {
   rs = 3; const a = [], C = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc']; let z = 0, y = 20; const sign = (p, t, c) => P('box', p, [9, 3.4, .5], c || '#222633', 'smooth', { n: 'Sign', tx: t, tc: '#ffffff' }); const isl = (z, y, r = 13) => [P('cyl', [0, y - 1, z], [r * 2, 2, r * 2], '#69b34c', 'grass'), P('cone', [0, y - 9, z], [r * 2, 14, r * 2], '#8a6b4d', 'stone', { r: [180, 0, 0] })];

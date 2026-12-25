@@ -13,7 +13,7 @@ const SECTS = [
   'Communities' => ['groups' => ['Communities', 'manage_groups']],
   'Creators' => ['creators' => ['Creators', 'creators'], 'xfer' => ['Ownership transfers', 'transfer']],
   'Games' => ['games' => ['Games', 'review_games'], 'edits' => ['Page changes', 'review_games'], 'updates' => ['Game updates', 'review_games'], 'checks' => ['Automatic checks', 'review_games'], 'bmods' => ['Blocked models', 'review_games']],
-  'Servers' => ['servers' => ['Live servers', 'servers'], 'replays' => ['Replays', 'watch'], 'srvbans' => ['Game bans', 'servers'], 'srvset' => ['Server setup', 'owner']],
+  'Servers' => ['servers' => ['Live servers', 'servers'], 'replays' => ['Replays', 'watch'], 'srvbans' => ['Game bans', 'servers'], 'xlog' => ['Exploit log', 'servers'], 'srvset' => ['Server setup', 'owner']],
   'Assets' => ['assets' => ['Asset overview', 'review_items'], 'models' => ['Shared models', 'review_items']],
   'Marketplace' => ['items' => ['Marketplace items', 'review_items'], 'disputes' => ['Purchase disputes', 'disputes']],
   'Economy' => ['econ' => ['Economy overview', 'ledger'], 'ledger' => ['Sparks ledger', 'ledger'], 'trades' => ['Trades', 'ledger']],

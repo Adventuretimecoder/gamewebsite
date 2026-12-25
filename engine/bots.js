@@ -1,0 +1,24 @@
+/* Fake players for testing. They use the same path as real ones: their positions arrive a few times a second, late if you ask for lag. */
+import { Peers } from './net.js';
+import { add, mul, sub, len, norm, rnd, eul } from './math.js';
+const NAMES = ['Test Tilly', 'Test Marco', 'Test Suki', 'Test Omar', 'Test Freya', 'Test Leo', 'Test Priya', 'Test Hugo'], SAY = ['Hi!', 'Where do I go?', 'This is fun', 'Follow me', 'How do I win?', 'Nice hat', 'Wait for me!', 'Oops', 'Found something', 'Ready?'];
+export class Bots extends Peers {
+  constructor(S) { super(S.w); S.net = this; this.S = S; this.on = false; this.isHost = true; this.mode = 'wander'; this.lag = 0; this.talk = true; this.L = []; this.q = []; this.rate = 0; this.n = 0; this.sent = 0; }
+  join() { if (this.L.length >= 8) return; const w = this.w, i = NAMES.findIndex(n => !this.L.some(b => b.n === n)), h = i * 47, hs = (a, s, l) => '#' + [0, 8, 4].map(k => { const q = (k + a / 30) % 12, c = s * Math.min(l, 1 - l); return Math.round(255 * (l - c * Math.max(-1, Math.min(q - 3, 9 - q, 1)))).toString(16).padStart(2, '0'); }).join(''); const id = 900 + ++this.n, n = NAMES[i], sp = w.spawnP.filter(p => p.alive), s = sp.length ? sp[Math.floor(Math.random() * sp.length)] : null, p = s ? [s.p[0] + rnd(-2, 2), s.hi[1] + .2, s.p[2] + rnd(-2, 2)] : add(w.me.p, [rnd(-4, 4), 2, rnd(-4, 4)]); const c = this.add({ id, u: -id, n, un: n.toLowerCase().replace(/\W/g, ''), av: { body: { head: '#c98d66', torso: hs(h, .7, .5), arms: '#c98d66', legs: hs(h + 40, .4, .28) }, face: ['smile', 'grin', 'cool', 'wow'][i % 4], items: [] } }); const g = { p, v: [0, 0, 0], yaw: 0, hp: 100, maxHp: 100, speed: w.W.speed, jump: w.W.jump, r: .85, sc: 1, air: 0, gr: false, touch: new Set(), ev: {}, rem: 1, gho: 1, st: new Map(), name: n }; const b = { id, n, c, g, t: 0, a: Math.random() * 6.28, j: 0, sw: 0, say: rnd(4, 12) }; this.L.push(b); this.on = true; w.gsig('PlayerJoined').fire(w.h(c)); }
+  leave() { const b = this.L.pop(); if (!b) return; this.w.gsig('PlayerLeft').fire(this.w.h(b.c)); this.q = this.q.filter(x => x.id !== b.id); this.del(b.id); if (!this.L.length) this.on = false; }
+  /* what scripts send to everyone. With one real player it only counts, so creators can see if they send too much */
+  ask() { if (this.rate > 12) return false; this.rate++; this.sent++; return true; }
+  did() { } credit() { } tx() { } bye() { } close() { for (const id of [...this.m.keys()]) this.del(id); this.L = []; this.on = false; } count() { } toast() { }
+  tick(dt) {
+    this.rate = Math.max(0, this.rate - dt * 10); const w = this.w, T = this.now(); for (const b of this.L) {
+      const g = b.g; b.t -= dt; b.say -= dt; const to = sub(w.me.p, g.p), d = Math.hypot(to[0], to[2]); if (b.t <= 0) { b.t = rnd(1, 3.5); b.a += rnd(-1.6, 1.6); b.go = Math.random() < .82; if (Math.random() < .25) b.j = 1; } let mx = 0, mz = 0; if (this.mode === 'follow' || this.mode === 'fight') { if (d > (this.mode === 'fight' ? 4 : 7)) { mx = to[0] / d; mz = to[2] / d; b.a = Math.atan2(mx, mz); } } else if (this.mode === 'wander' && b.go) { mx = Math.sin(b.a); mz = Math.cos(b.a); }
+      if (mx || mz) { const f = w.floorAt(g.p[0] + mx * 5, g.p[2] + mz * 5, g.p[1] + 4); if (this.mode === 'wander' && (f === null || g.p[1] - f > 7)) { b.a += Math.PI + rnd(-.5, .5); mx = mz = 0; } const v = Math.hypot(g.v[0], g.v[2]); if (v < 2 && g.gr) { b.stk = (b.stk || 0) + dt; if (b.stk > .35) { b.j = 1; b.stk = 0; b.a += rnd(-.9, .9); } } g.yaw = b.a; } const n = Math.max(1, Math.round(dt * 60)); for (let i = 0; i < Math.min(n, 6); i++) w.stepChar(g, 1 / 60, mx, mz, b.j > 0); b.j = 0; if (g.p[1] < w.W.voidY) { const s = w.spawnP[0]; g.p = s ? [s.p[0], s.hi[1] + .2, s.p[2]] : [0, 8, 0]; g.v = [0, 0, 0]; }
+      if (this.mode === 'fight' && d < 6 && !(b.sw > T)) { b.sw = T + .9; b.c.tool = 'sword'; this.event(b.id, ['u', 1, [Math.sin(g.yaw), 0, Math.cos(g.yaw)]]); }
+      if (b.say <= 0) { b.say = rnd(7, 20); if (this.talk) w.say(b.c, SAY[Math.floor(Math.random() * SAY.length)]); }
+      if (!(b.at > T)) { b.at = T + .2; this.q.push({ id: b.id, at: T + this.lag * rnd(.7, 1.3), s: [...g.p, g.yaw, g.yaw, .2, 14, 100, g.gr ? 1 : 0, this.mode === 'fight' ? 1 : 0] }); }
+    } this.q = this.q.filter(x => { if (x.at > T) return true; this.push(x.id, x.s, T); return false; }); this.move(dt);
+    if (this.eye !== undefined) { const b = this.L[this.eye], C = w.camS; if (!b) { this.eye = undefined; if (C) C.mode = ''; } else if (C) { C.mode = 'set'; C.d = 0; C.from = null; C.p = () => add(b.c.p, add([0, 7, 0], mul([Math.sin(b.c.yaw), 0, Math.cos(b.c.yaw)], -13))); C.look = () => add(b.c.p, [0, 4, 0]); } }
+  }
+  watch() { if (!this.L.length) return ''; this.eye = this.eye === undefined ? 0 : this.eye + 1; if (this.eye >= this.L.length) { this.eye = undefined; if (this.w.camS) this.w.camS.mode = ''; return 'You'; } return this.L[this.eye].n; }
+}
+void len; void norm; void eul;

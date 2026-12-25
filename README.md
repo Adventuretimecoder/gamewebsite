@@ -28,10 +28,12 @@ Games are played in the app only. Building and the staff panel are on the websit
 | `tools/` | Packs `site/` into the one-file installers. `makoria.php` only has what changed since the release in `base.json` |
 
 ### Engine
-WebGL2 renderer with instancing, soft shadows, 18 procedural materials, day and night, water, bloom and generated terrain. Physics, characters, enemies and tools. Scripts run in their own interpreter, so a creator's code can't reach the page, the network or anyone's account. Rigid bodies use [cannon-es](https://github.com/pmndrs/cannon-es) (MIT).
+WebGL2 renderer with instancing, near and far shadows, procedural materials with surface detail, day and night, weather, water, light rays, bloom, grass and generated terrain. Physics, characters, enemies, tools, cars, boats, planes and roller coasters. Scripts run in their own interpreter, so a creator's code can't reach the page, the network or anyone's account. Rigid bodies use [cannon-es](https://github.com/pmndrs/cannon-es) (MIT).
 
 ### Live servers
 `site/app/worker.js` runs on Cloudflare's free plan (Workers and Durable Objects). The owner pastes an API token once under Staff panel, Server setup, and the site uploads it. Joining and staff commands use passes signed by the site and carried by the browser, because InfinityFree doesn't let sites contact workers.dev. Without it, games are single player.
+
+`site/assets/guard.js` holds the anti-exploit checks for movement, health and stats. The servers run it, and Staff panel, Exploit log, Test the checks runs the same code on made-up players. `site/app/guard.php` works out what each game allows, checks saves and keeps the log.
 
 ### Site
 Accounts with two-step login, avatars, marketplace with a currency ledger, friends, filtered chat, communities, creator teams and versions, help center, tickets answered by an AI assistant, account tools unlocked by an emailed code, reports, appeals, and a staff panel with 25 roles, approvals, emergency switches and a tamper-evident audit log.
@@ -39,8 +41,8 @@ Accounts with two-step login, avatars, marketplace with a currency ledger, frien
 ## Not built yet
 
 - Fully shared worlds. Players on a server share movement, tools, vehicles, chat and map enemies. Coins, doors and enemies made by scripts are per player unless the creator shares them with `server`.
-- Trading, parties and group chats.
-- Uploading audio or outside 3D models.
+- Parties and group chats.
+- Uploading audio.
 - Splitting tickets or cases, saved filters, reply-time targets and staff training cases.
 - Translations.
 
@@ -57,14 +59,16 @@ cd .. && php tools/build.php
 
 Pushing to `main` builds the app and the installer and publishes both as a release.
 
-## Version 2
+## Where things are
 
-- `engine/mesh.js`: triangle meshes, extra shapes, cut/join, bend/twist, file import (OBJ, GLB, GLTF, STL), collision
+- `engine/mesh.js`: triangle meshes, extra shapes, cut and join, bend and twist, file import (OBJ, GLB, GLTF, STL), collision
 - `engine/net.js`: playing on a live server, and the staff viewer for live games and replays
-- `engine/models.js`: 34 ready-made models, including drivable vehicles
-- `engine/workshop.js`: Studio's modeling, arranging, land sculpting and model library tools
+- `engine/vehicle.js`, `rail.js`, `motion.js`: vehicles, coaster tracks and trains, animations, cutscenes, effects and weather
+- `engine/lang.js`, `api2.js`: the script language and its commands
+- `engine/models.js`, `rides.js`, `coaster.js`: ready-made models, vehicles, and the Skybreaker Park showcase game
+- `engine/workshop.js`, `makers.js`, `bots.js`: Studio's modeling tools, its animation, cutscene, effect, sound and music makers, and fake players for testing
 - `engine/clothes.js`: the clothing maker. Build it like the others: `esbuild clothes.js --bundle --minify --target=es2021 --outfile=../site/assets/clothes.js`
 - `site/app/make.php`: held pictures, clothing, shared models, My reports
 - `site/app/mod.php`: queues, evidence, approvals, rules, training, quality checks, access
 
-Uploaded pictures wait in `site/app/held` until a person approves them. Still not built: multiplayer, trading, parties, group chats, uploaded audio, and pictures or textures on imported models.
+Uploaded pictures wait in `site/app/held` until a person approves them.

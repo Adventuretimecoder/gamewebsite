@@ -1,5 +1,6 @@
 import { eul, mm, mv, add, hex } from './math.js';
 import { im, MI } from './gl.js';
+import { track } from './motion.js';
 import { register } from './mesh.js';
 export const FACES = ['smile', 'grin', 'cool', 'wow', 'angry', 'sleepy', 'cat', 'robot', 'wink', 'plain'];
 const fc = {};
@@ -51,12 +52,14 @@ export class Avatar {
     this.t += dt; const mv0 = an.move || 0; this.w += dt * (6 + mv0 * 5) * (mv0 > .05 ? 1 : 0); const k = Math.min(1, mv0), sw = Math.sin(this.w) * .85 * k, br = Math.sin(this.t * 2) * .02, sc = this.scale; const D = 180 / H;
     let la = -sw, ra = sw, ll = sw, rl = -sw, laz = -.05, raz = .05, hx = Math.sin(this.t * .9) * .03, bob = Math.abs(Math.cos(this.w)) * .12 * k, tx = k * .06;
     if (an.air) { la = ra = -2.6; laz = -.25; raz = .25; ll = .35; rl = -.3; tx = 0; } if (an.swim) { la = Math.sin(this.t * 6) * 1.2 - 1.2; ra = -Math.sin(this.t * 6) * 1.2 - 1.2; ll = Math.sin(this.t * 9) * .5; rl = -ll; tx = .5 * k; }
-    if (an.sit) { ll = rl = -1.5; la = ra = -.5; } if (an.hold) ra = -1.45; if (an.swing > 0) ra = -2.7 + (1 - an.swing) * 2.6; if (an.wave) { ra = -2.8; raz = .3 + Math.sin(this.t * 9) * .35; } if (an.zombie) { la = ra = -1.5 + Math.sin(this.t * 3) * .08; }
+    if (an.sit) { ll = rl = -1.5; la = ra = -.5; } if (an.hands) { la = ra = -2.75; laz = -.3; raz = .3; } if (an.hold) ra = -1.45; if (an.swing > 0) ra = -2.7 + (1 - an.swing) * 2.6; if (an.wave) { ra = -2.8; raz = .3 + Math.sin(this.t * 9) * .35; } if (an.zombie) { la = ra = -1.5 + Math.sin(this.t * 3) * .08; }
     if (an.dance) { const q = this.t * 7; bob = Math.abs(Math.sin(q)) * .35; la = -1.6 + Math.sin(q) * 1.2; ra = -1.6 - Math.sin(q) * 1.2; ll = Math.sin(q) * .4; rl = -ll; }
-    const Y = eul([0, yaw * D, 0]), T = mm(Y, eul([tx * D, 0, 0])), base = [p[0], p[1] + (bob - (an.sit ? 1.1 : 0)) * sc, p[2]]; if (an.dead) { const T2 = mm(Y, eul([-88, 0, 0])); T.splice(0, 9, ...T2); base[1] += .5 * sc; }
-    const root = v => { const u = [v[0] * sc, v[1] * sc, v[2] * sc]; return add(base, mv(T, u)); };
-    const lim = (px, py, rx, rz) => { const R = mm(T, eul([rx * D, 0, rz * D])); return { R, p: add(root([px, py, 0]), mv(R, [0, -.85 * sc, 0])) }; };
-    const B = this.B = { torso: { R: T, p: root([0, 3 + br, 0]) }, head: { R: mm(T, eul([(hx + (an.look || 0)) * D, 0, 0])), p: root([0, 4.72 + br * 2, 0]) }, la: lim(-1.48, 3.8, la, laz), ra: lim(1.48, 3.8, ra, raz), ll: lim(-.5, 1.85, ll, 0), rl: lim(.5, 1.85, rl, 0) };
+    /* an animation made in Studio replaces the usual movement of the pieces it uses */
+    const C = an.clip, cw = C ? C.w * C.w * (3 - 2 * C.w) : 0, cl = (k, d) => { const q = C && track(C.A.tr[k], C.t); return q ? d.map((v, i) => v + (q[i] - v) * cw) : d; }, rt = cl('root', [0, 0, 0, 0, 0, 0]), to = cl('torso', [tx * D, 0, 0, 0, 0, 0]), hd = cl('head', [(hx + (an.look || 0)) * D, 0, 0, 0, 0, 0]); if (C && C.A.tr.root) bob *= 1 - cw;
+    const Y = an.R || eul([0, yaw * D, 0]); let Y2 = C ? mm(Y, eul(rt.slice(0, 3))) : Y; const T = mm(Y2, eul(to.slice(0, 3))), up = an.R ? [an.R[3], an.R[4], an.R[5]] : null, base = [p[0], p[1] + (bob - (an.sit ? 1.1 : 0)) * sc, p[2]]; if (up) { const h = (bob - (an.sit ? 1.1 : 0)) * sc; for (let i = 0; i < 3; i++) base[i] = p[i] + up[i] * h; }  if (C && C.A.tr.root) { const o = mv(Y, [rt[3] * sc, rt[4] * sc, rt[5] * sc]), pv = [0, 2.6 * sc, 0], q = mv(Y2, pv), z = mv(Y, pv); for (let i = 0; i < 3; i++) base[i] += o[i] + z[i] - q[i]; } if (an.dead) { const T2 = mm(Y, eul([-88, 0, 0])); T.splice(0, 9, ...T2); Y2 = T2; base[1] += .5 * sc; }
+    const hip = add(base, mv(Y2, [to[3] * sc, (2 + to[4]) * sc, to[5] * sc])), root = v => add(hip, mv(T, [v[0] * sc, (v[1] - 2) * sc, v[2] * sc]));
+    const lim = (k, px, py, rx, rz, leg) => { const q = cl(k, [rx * D, 0, rz * D, 0, 0, 0]), M = leg ? Y2 : T, R = mm(M, eul(q.slice(0, 3))), o = [(px + q[3]) * sc, (py + q[4]) * sc, q[5] * sc]; return { R, p: add(leg ? add(base, mv(Y2, o)) : root([px + q[3], py + q[4], q[5]]), mv(R, [0, -.85 * sc, 0])) }; };
+    const B = this.B = { torso: { R: T, p: root([0, 3 + br, 0]) }, head: { R: mm(T, eul(hd.slice(0, 3))), p: root([hd[3], 4.72 + br * 2 + hd[4], hd[5]]) }, la: lim('la', -1.48, 3.8, la, laz), ra: lim('ra', 1.48, 3.8, ra, raz), ll: lim('ll', -.5, 1.85, ll, 0, 1), rl: lim('rl', .5, 1.85, rl, 0, 1) };
     for (const q of this.pieces) { const b = B[q.bone]; im(add(b.p, mv(b.R, [q.lp[0] * sc, q.lp[1] * sc, q.lp[2] * sc])), mm(b.R, q.R), [q.s[0] * sc, q.s[1] * sc, q.s[2] * sc], an.flash ? [1, .35, .35] : q.c, q.a * (an.fade ?? 1), q.m, q.g, q.o.im); }
   }
   emit(parts, decals, R) { const S = this.dress(R); for (const q of this.pieces) { q.o.skin = S && q.cl ? { key: S[q.cl].key, cv: S[q.cl].cv, rc: RC[q.bone] } : null; parts.push(q.o); } const h = this.B.head, s = this.scale; decals.push({ tex: R.texture('face:' + this.face, faceCanvas(this.face)), o: add(h.p, mv(h.R, [0, 0, .715 * s])), x: mv(h.R, [1.16 * s, 0, 0]), y: mv(h.R, [0, 1.16 * s, 0]), lit: 1 }); }

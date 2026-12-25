@@ -2,7 +2,8 @@
    Room: one game server. Hub: the list of running servers and how much of the daily allowance is used.
    Nobody gets in without a pass signed by the website, and only the website can send staff commands. */
 import { DurableObject } from 'cloudflare:workers';
-const VER = 2;
+/*GUARD*/
+const VER = 3;
 const E = new TextEncoder(), D = new TextDecoder(), KC = new Map();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -12,13 +13,15 @@ const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: 
 /* Replies go back through a browser, so they are signed too. The website only believes a reply to the exact command it asked for. */
 const b64s = s => { const u = E.encode(s); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 async function seal(r, d, k) { const a = b64s(JSON.stringify({ r, d, exp: Math.floor(Date.now() / 1000) + 120 })); return new Response(a + '.' + b64(await crypto.subtle.sign('HMAC', await key(k), E.encode(a))), { headers: { 'content-type': 'text/plain', 'access-control-allow-origin': '*', 'cache-control': 'no-store' } }); }
+/* The exploit log has names in it and travels through a player's browser, so it's locked as well as signed. */
+async function lockup(d, k) { const h = await crypto.subtle.digest('SHA-256', E.encode(k + '|log')), K = await crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, K, E.encode(JSON.stringify(d)))), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); let t = ''; for (let i = 0; i < o.length; i += 8192) t += String.fromCharCode(...o.subarray(i, i + 8192)); return btoa(t); }
 const day = () => Math.floor(Date.now() / 864e5), num = (x, a, b) => Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : 0, r2 = x => Math.round(x * 100) / 100;
 
 export default {
   async fetch(q, env) {
     const u = new URL(q.url), m = u.pathname.match(/^\/s\/([a-z0-9]{12})$/); if (m && q.headers.get('upgrade') === 'websocket') return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(q);
     if (u.pathname === '/x' && q.method === 'POST') {
-      const t = await open(await q.text(), env.KEY); if (!t || t.k !== 'x') return J({ error: 'refused' }, 403); if (t.c === 'ping') return seal(t.r, { ok: 1, v: VER }, env.KEY); if (t.c === 'list') return seal(t.r, await env.HUB.get(env.HUB.idFromName('hub')).list(), env.KEY);
+      const t = await open(await q.text(), env.KEY); if (!t || t.k !== 'x') return J({ error: 'refused' }, 403); if (t.c === 'ping') return seal(t.r, { ok: 1, v: VER }, env.KEY); if (t.c === 'cheats') return seal(t.r, { ok: 1, x: await lockup(await env.HUB.get(env.HUB.idFromName('hub')).cheats(+(t.a && t.a.seen) || 0), env.KEY) }, env.KEY); if (t.c === 'list') return seal(t.r, await env.HUB.get(env.HUB.idFromName('hub')).list(), env.KEY);
       const o = {}; await Promise.all((t.s || []).slice(0, 40).map(async s => { try { o[s] = await env.ROOM.get(env.ROOM.idFromName(s)).cmd(s, t.c, t.a || {}); } catch (e) { o[s] = { error: String(e.message || e).slice(0, 120) }; } })); return seal(t.r, { ok: 1, r: o }, env.KEY);
     }
     return new Response('Makoria game servers');
@@ -26,7 +29,10 @@ export default {
 };
 
 export class Hub extends DurableObject {
-  constructor(c, env) { super(c, env); this.r = new Map(); c.blockConcurrencyWhile(async () => { this.u = await c.storage.get('u') || { d: day(), q: 0, s: 0 }; this.sv = Date.now(); }); }
+  constructor(c, env) { super(c, env); this.r = new Map(); c.blockConcurrencyWhile(async () => { this.u = await c.storage.get('u') || { d: day(), q: 0, s: 0 }; this.sv = Date.now(); this.x = await c.storage.get('x') || { i: 0, L: [] }; }); }
+  /* the exploit log waits here until the website has collected it */
+  async flag(e) { const o = this.x.L.find(o => o.key === e.key && !o.kick); if (o) { Object.assign(o, e, { id: ++this.x.i }); } else { this.x.L.push({ ...e, id: ++this.x.i }); if (this.x.L.length > 300) this.x.L.shift(); } await this.ctx.storage.put('x', this.x); }
+  async cheats(seen) { const n = this.x.L.length; this.x.L = this.x.L.filter(o => o.id > seen); if (this.x.L.length !== n) await this.ctx.storage.put('x', this.x); return this.x.L; }
   roll() { if (this.u.d !== day()) this.u = { d: day(), q: 0, s: 0 }; }
   async push(id, i, q, s) { this.roll(); this.u.q += q + 1; this.u.s += s; if (i) this.r.set(id, { ...i, at: Date.now() }); else this.r.delete(id); if (Date.now() - this.sv > 60000 || !i) { this.sv = Date.now(); await this.ctx.storage.put('u', this.u); } }
   list() { this.roll(); this.u.q++; const n = Date.now(); for (const [k, v] of this.r) if (n - v.at > 100000) this.r.delete(k); return { ok: 1, v: VER, u: this.u, r: Object.fromEntries(this.r) }; }
@@ -50,12 +56,12 @@ export class Room extends DurableObject {
     if (!c.ok) { if (m[0] !== 'j' || c.jn) return; c.jn = 1; const t = await open(m[1], this.env.KEY); if (!t || t.s !== this.id || !['p', 'w'].includes(t.k)) return this.shut(c.ws, 'pass'); if (t.k === 'w') return this.watch(c, t); return this.join(c, t); }
     if (c.w) { if (m[0] === 'w') this.aim(c, m[1] | 0); else if (m[0] === 'shot' && c.on) { const p = this.P.get(c.on); if (p) this.tx(p, ['shot', c.wid]); } return; }
     switch (m[0]) {
-      case 's': { const a = m[1]; if (!Array.isArray(a) || a.length > 24 || !a.every(Number.isFinite)) return; if (c.fz) return; if (c.s) { const d = Math.hypot(a[0] - c.s[0], a[2] - c.s[2]), dt = Math.max(.1, (n - c.sa) / 1000); if (d / dt > 260 && d > 60) c.odd = (c.odd || 0) + 1; } c.s = a.map(x => r2(num(x, -1e5, 1e5))); c.sa = n; c.ch = 1; break; }
+      case 's': { const a = m[1]; if (!Array.isArray(a) || a.length > 24 || !a.every(Number.isFinite)) return; if (a.length < 10 || c.fz) return; if (c.g) { if (c.bk && n - c.bk < 900 && Math.hypot(a[0] - c.g.p[0], a[1] - c.g.p[1], a[2] - c.g.p[2]) > 9) { c.g.t = n; return; } c.bk = 0; const b = GUARD.move(c.g, a, n); if (b && this.caught(c, b, n)) return; } c.s = a.map(x => r2(num(x, -1e5, 1e5))); c.sa = n; c.ch = 1; break; }
       case 'e': if (c.fz) return; if (raw.length < 400) { this.all(['e', c.id, m[1]], c); this.note(['e', c.id, m[1]]); } break;
       case 'n': if (c.id === this.host && Array.isArray(m[1]) && raw.length < 16000) { this.npc = m[1]; this.all(['n', m[1]], c); } break;
-      case 'h': if (c.id === this.host) { const p = this.P.get(m[1] | 0); if (p) this.tx(p, ['h', num(+m[2], 0, 1e4)]); } break;
+      case 'h': if (c.id === this.host) { const p = this.P.get(m[1] | 0); if (p) this.tx(p, ['h', num(+m[2], 0, (this.gd && this.gd.dm) || 1e4)]); } break;
       case 'o': if (c.id === this.host) { const p = this.P.get(m[1] | 0); if (p) this.tx(p, ['o']); } break;
-      case 't': if (m[1] && typeof m[1] === 'object' && raw.length < 900) { c.st = m[1]; this.all(['t', c.id, m[1]], c); } break;
+      case 't': if (m[1] && typeof m[1] === 'object' && !Array.isArray(m[1]) && raw.length < 900) { if (c.g) { const b = GUARD.stats(c.g, m[1], n); if (b && this.caught(c, b, n)) return; } c.st = m[1]; this.all(['t', c.id, m[1]], c); } break;
       case 'v': if (raw.length < 600) this.all(['v', c.id, String(m[1]).slice(0, 40), this.val(m[2])], c); break;
       case 'q': { const k = String(m[1]).slice(0, 40), v = this.val(m[2]); if (['__proto__', 'constructor', 'prototype'].includes(k) || (!(k in this.vars) && Object.keys(this.vars).length >= 100)) return; if (v === null) delete this.vars[k]; else this.vars[k] = v; this.all(['q', k, v], c); break; }
       case 'c': { const t = await open(m[1], this.env.KEY); if (!t || t.k !== 'c' || t.s !== this.id || t.u !== c.u || t.i <= (c.lc || 0)) return; c.lc = t.i; if (this.c.mute[c.u]) return this.tx(c, ['a', 'You\'re muted on this server.']); const x = ['c', { id: c.id, u: c.u, n: c.nm, b: t.b, i: t.i }]; this.log.push({ ...x[1], at: n }); if (this.log.length > 80) this.log.shift(); this.all(x); this.note(x); break; }
@@ -63,12 +69,17 @@ export class Room extends DurableObject {
       case 'p': for (const w of this.W) if (w.wid === m[1] && w.on === c.id) this.tx(w, ['p', c.id, m[2]]); break;
     }
   }
+  /* Something didn't add up. Others never see it, the player is put back, and it's written down. Returns true to ignore what they sent. */
+  caught(c, b, n) {
+    c.odd = (c.odd || 0) + 1; const out = GUARD.mark(c.g, b, n), key = this.id + ':' + c.id + ':' + b.k, L = c.cx ||= {}, e = L[b.k] ||= { n: 0, at: n, last: 0 }; e.n++; const kick = out && !c.stf; if (kick || n - e.last > 20000) { e.last = n; this.ctx.waitUntil(this.env.HUB.get(this.env.HUB.idFromName('hub')).flag({ key, s: this.id, g: this.g, u: c.u, k: b.k, d: b.d, n: e.n, at: e.at, last: n, kick: kick ? 1 : 0, soft: b.soft ? 1 : 0, stf: c.stf ? 1 : 0 }).catch(() => { })); }
+    if (c.stf || b.soft) { if (b.back) c.g.p = null; return false; } if (kick) { this.kick(c, 'Our checks found something in your game that isn\'t allowed here. If your connection is bad, try again. If you think this is a mistake, contact support.', 'guard'); return true; } if (b.back) { c.bk = n; this.tx(c, ['b', ...b.back.map(r2)]); } else if (b.k === 'god') this.tx(c, ['r']); return true;
+  }
   val(v) { return typeof v === 'string' ? v.slice(0, 200) : typeof v === 'number' ? (Number.isFinite(v) ? v : 0) : typeof v === 'boolean' ? v : null; }
   note(x) { const f = this.ring[this.ring.length - 1]; if (f && f.e.length < 40) f.e.push(x); }
   join(c, t) {
     const no = (w, k) => { this.tx(c, ['k', w, k]); this.shut(c.ws, k); }; const b = this.c.ban[t.u]; if (b && (b === 1 || b > Date.now())) return no('You\'re banned from this server.', 'ban'); if (this.c.shut) return no('This server is closing.', 'closing'); const old = [...this.P.values()].find(p => p.u === t.u); if (this.c.lock && !old) return no('This server is locked.', 'lock'); if (this.P.size >= this.c.max && !old && !t.st) return no('This server is full.', 'full');
     if (old) { this.tx(old, ['k', 'You opened this game somewhere else.', 'twice']); this.shut(old.ws, 'twice'); this.gone(old); } if (!this.c.start) { this.c.start = Date.now(); this.c.max = num(t.max, 1, 30) || 12; this.g = t.g; this.ver = t.v; this.save(); } this.g = t.g; this.ver = t.v; this.begin();
-    Object.assign(c, { ok: 1, id: ++this.n, u: t.u, nm: t.n, un: t.un, av: t.av, at: Date.now(), dev: t.dev, st: {} }); this.P.set(c.id, c); if (!this.P.has(this.host)) this.host = c.id;
+    Object.assign(c, { ok: 1, id: ++this.n, u: t.u, nm: t.n, un: t.un, av: t.av, at: Date.now(), dev: t.dev, st: {}, stf: t.st ? 1 : 0, g: t.gd ? GUARD.make(t.gd, Date.now()) : null }); if (t.gd) this.gd = t.gd; this.P.set(c.id, c); if (!this.P.has(this.host)) this.host = c.id;
     this.tx(c, ['hi', { id: c.id, host: this.host, t: this.now(), max: this.c.max, mute: !!this.c.mute[c.u], vars: this.vars, npc: this.npc || null, players: [...this.P.values()].filter(p => p !== c).map(p => this.pub(p)) }]); this.all(['+', this.pub(c)], c); this.report(2000);
   }
   watch(c, t) { Object.assign(c, { ok: 1, w: 1, wid: ++this.n, u: t.u, wn: t.id }); this.W.add(c); this.begin(); this.tx(c, ['hi', { w: 1, t: this.now(), max: this.c.max, npc: this.npc || null, vars: this.vars, players: [...this.P.values()].map(p => this.pub(p)), log: this.log }]); if (t.t) { const p = [...this.P.values()].find(p => p.u === t.t); if (p) this.aim(c, p.id); } }

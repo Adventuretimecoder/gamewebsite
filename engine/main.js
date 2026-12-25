@@ -6,3 +6,5 @@ Object.assign(window.MK, { mesh, MODELS, model, place, FX, tedit, tstore, TN, TU
 import { partsThumb } from './play.js'; window.MK.partsThumb = (L, s, y) => partsThumb(L, s, y, Part);
 import { Net, Watch, relay } from './net.js'; Object.assign(window.MK, { Net, Watch, relay });
 import { tryGame } from './try.js'; import { snd } from './sound.js'; Object.assign(window.MK, { tryGame, snd });
+import { Bots } from './bots.js'; import { MOTION, CLIPS, BONES, EASE, track, cutCam, cutUi, mkFx, stepFx, FXD, PSH, WNAMES } from './motion.js'; import { makeRail, railGeo, dropGeo } from './rail.js'; import { coasterTrain } from './rides.js'; import { blip, playSong, tryNote, INST, DRUMS, setSounds, songs } from './sound.js'; import { LOOKS } from './gl.js'; import { particles } from './play.js';
+Object.assign(window.MK, { Bots, MOTION, CLIPS, BONES, EASE, track, cutCam, cutUi, mkFx, stepFx, FXD, PSH, WNAMES, makeRail, railGeo, dropGeo, coasterTrain, blip, playSong, tryNote, INST, DRUMS, setSounds, songs, LOOKS, particles, version: '3.0' });
